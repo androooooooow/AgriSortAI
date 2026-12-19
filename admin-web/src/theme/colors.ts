@@ -1,0 +1,18 @@
+export const colors = {
+  primary: '#2D5A27',
+  primaryHover: '#23471E',
+  primarySoft: '#EBF3E8',
+  sage: '#5A8F49',
+  sageSoft: '#EDF4EA',
+  canvas: '#F5F2EB',
+  surface: '#FDFBF7',
+  border: '#E2DCCB',
+  text: '#1E261E',
+  muted: '#5C665A',
+  amber: '#D9822B',
+  amberSoft: '#FEF4E6',
+  amberText: '#7A440B',
+  red: '#C04A3A',
+  redSoft: '#FBECE9',
+  redText: '#8C2F23',
+} as const;

@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "AgriSort AI",
+    "slug": "agrisort-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F5F2EB",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#F5F2EB"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#2D5A27"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
