@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -10,7 +9,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  ArrowLeft,
   MapPin,
   Search,
   RefreshCw,
@@ -20,18 +21,20 @@ import {
   Edit3,
   CheckCircle2,
   Clock,
+  Package,
 } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useApp } from '../context/AppContext';
-import { PrimaryCropSelection } from '../types';
+import { PrimaryCropSelection, RootStackParamList } from '../types';
 import { colors, radius } from '../theme/colors';
+import { useResponsiveLayout } from '../utils/responsive';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { GradeBadge, GrainThumbnail, SyncBadge } from '../components/Badges';
 
+type Props = NativeStackScreenProps<RootStackParamList, 'ProfileScreen'>;
 type HistoryFilter = 'All' | 'Palay' | 'Corn' | 'Pending Sync';
 
-export const ProfileScreen: React.FC = () => {
-  const navigation = useNavigation<any>();
+export const ProfileScreen: React.FC<Props> = ({ route, navigation }) => {
   const {
     user,
     updateProfile,
@@ -46,8 +49,10 @@ export const ProfileScreen: React.FC = () => {
     syncNow,
     t,
   } = useApp();
+  const { horizontalPadding, contentMaxWidth } = useResponsiveLayout();
 
-  const [subTab, setSubTab] = useState<'history' | 'settings'>('history');
+  const initialTab = route.params?.initialTab ?? 'history';
+  const [subTab, setSubTab] = useState<'history' | 'settings'>(initialTab);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<HistoryFilter>('All');
   const [justSynced, setJustSynced] = useState(false);
@@ -56,6 +61,12 @@ export const ProfileScreen: React.FC = () => {
   const [editName, setEditName] = useState(user.fullName);
   const [editBarangay, setEditBarangay] = useState(user.barangay);
   const [editCrop, setEditCrop] = useState<PrimaryCropSelection>(user.primaryCrop);
+
+  useEffect(() => {
+    if (route.params?.initialTab) {
+      setSubTab(route.params.initialTab);
+    }
+  }, [route.params?.initialTab]);
 
   const filteredScans = useMemo(() => {
     return scans.filter((scan) => {
@@ -99,9 +110,34 @@ export const ProfileScreen: React.FC = () => {
     .join('');
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.shell}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding, paddingBottom: 36 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.shell, { maxWidth: contentMaxWidth }]}>
+          {/* Top Back Bar */}
+          <View style={styles.topHeader}>
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={styles.backBtn}
+              accessibilityLabel="Back"
+            >
+              <ArrowLeft size={20} color={colors.text} />
+            </TouchableOpacity>
+            <Text style={styles.topHeaderTitle}>{t('profileTitle')}</Text>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('StorageHistory')}
+              style={styles.storageQuickPill}
+            >
+              <Package size={15} color={colors.primary} />
+              <Text style={styles.storageQuickText}>{t('qaStorage')}</Text>
+            </TouchableOpacity>
+          </View>
+
           <OfflineBanner />
 
           {/* Farmer Profile Header */}
@@ -152,7 +188,6 @@ export const ProfileScreen: React.FC = () => {
 
           {subTab === 'history' ? (
             <View style={styles.sectionGap}>
-              {/* Search Box */}
               <View style={styles.searchWrap}>
                 <Search size={17} color={colors.muted} />
                 <TextInput
@@ -164,8 +199,11 @@ export const ProfileScreen: React.FC = () => {
                 />
               </View>
 
-              {/* Filter Chips */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChips}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterChips}
+              >
                 {(['All', 'Palay', 'Corn', 'Pending Sync'] as HistoryFilter[]).map((item) => {
                   const active = filter === item;
                   const label =
@@ -188,7 +226,6 @@ export const ProfileScreen: React.FC = () => {
                 })}
               </ScrollView>
 
-              {/* Scan List */}
               {filteredScans.length === 0 ? (
                 <View style={styles.card}>
                   <Text style={styles.emptyText}>{t('noScansMatch')}</Text>
@@ -208,7 +245,7 @@ export const ProfileScreen: React.FC = () => {
                         crop={scan.crop}
                         accent={scan.photoAccent}
                         uri={scan.photoUri}
-                        size={58}
+                        size={56}
                       />
                       <View style={{ flex: 1 }}>
                         <View style={styles.histTop}>
@@ -236,7 +273,6 @@ export const ProfileScreen: React.FC = () => {
             </View>
           ) : (
             <View style={styles.sectionGap}>
-              {/* Language Switcher */}
               <View style={styles.card}>
                 <View style={styles.cardTitleRow}>
                   <Globe size={18} color={colors.primary} />
@@ -262,7 +298,6 @@ export const ProfileScreen: React.FC = () => {
                 </View>
               </View>
 
-              {/* Offline Data & Sync Panel */}
               <View style={styles.card}>
                 <View style={styles.cardTitleRow}>
                   <WifiOff size={18} color={colors.amber} />
@@ -301,7 +336,6 @@ export const ProfileScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
 
-                {/* Simulate Offline Mode Switch */}
                 <View style={styles.simRow}>
                   <View style={{ flex: 1, paddingRight: 10 }}>
                     <Text style={styles.simTitle}>{t('simulateOfflineTitle')}</Text>
@@ -316,7 +350,6 @@ export const ProfileScreen: React.FC = () => {
                 </View>
               </View>
 
-              {/* Edit Profile & Logout */}
               <View style={styles.accountActions}>
                 <TouchableOpacity
                   onPress={() => {
@@ -341,7 +374,6 @@ export const ProfileScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* Edit Profile Modal */}
       <Modal
         visible={editModalOpen}
         transparent
@@ -353,11 +385,7 @@ export const ProfileScreen: React.FC = () => {
             <Text style={styles.modalTitle}>{t('editProfile')}</Text>
 
             <Text style={styles.modalLabel}>{t('fullName')}</Text>
-            <TextInput
-              value={editName}
-              onChangeText={setEditName}
-              style={styles.modalInput}
-            />
+            <TextInput value={editName} onChangeText={setEditName} style={styles.modalInput} />
 
             <Text style={styles.modalLabel}>{t('farmLocation')}</Text>
             <TextInput
@@ -404,8 +432,36 @@ export const ProfileScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
-  scrollContent: { alignItems: 'center', padding: 16, paddingBottom: 110 },
-  shell: { width: '100%', maxWidth: 520, gap: 14 },
+  scrollContent: { alignItems: 'center', paddingTop: 12 },
+  shell: { width: '100%', gap: 14 },
+  topHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topHeaderTitle: { flex: 1, fontSize: 19, fontWeight: '800', color: colors.text },
+  storageQuickPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: '#C5DEC0',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+  },
+  storageQuickText: { fontSize: 12, fontWeight: '800', color: colors.primary },
   profileCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -417,17 +473,17 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   avatarCircle: {
-    width: 62,
-    height: 62,
+    width: 60,
+    height: 60,
     borderRadius: 20,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 22, fontWeight: '800', color: colors.white },
+  avatarText: { fontSize: 21, fontWeight: '800', color: colors.white },
   farmerName: { fontSize: 18, fontWeight: '800', color: colors.text },
   locRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
-  farmerLoc: { fontSize: 12.5, color: colors.muted, fontWeight: '600' },
+  farmerLoc: { fontSize: 12.5, color: colors.muted, fontWeight: '600', flex: 1 },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   cropTag: {
     backgroundColor: colors.primarySoft,
@@ -510,6 +566,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
     marginTop: 7,
     gap: 6,
   },
@@ -614,7 +671,13 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   modalTitle: { fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 14 },
-  modalLabel: { fontSize: 12.5, fontWeight: '700', color: colors.muted, marginBottom: 6, marginTop: 10 },
+  modalLabel: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: colors.muted,
+    marginBottom: 6,
+    marginTop: 10,
+  },
   modalInput: {
     backgroundColor: colors.canvas,
     borderWidth: 1,

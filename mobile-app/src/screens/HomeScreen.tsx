@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import {
   Modal,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Bell,
   Camera,
@@ -18,32 +18,96 @@ import {
   WifiOff,
   AlertTriangle,
   X,
+  History,
+  Package,
+  BarChart3,
+  SlidersHorizontal,
 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
 import { MARKET_SNAPSHOTS } from '../data/mockData';
 import { colors, radius } from '../theme/colors';
+import { useResponsiveLayout } from '../utils/responsive';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { GradeBadge, GrainThumbnail, SyncBadge } from '../components/Badges';
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  const { user, isOffline, toggleOffline, lastSyncedLabel, scans, language, t } = useApp();
+  const {
+    user,
+    isOffline,
+    toggleOffline,
+    lastSyncedLabel,
+    scans,
+    pendingSyncCount,
+    language,
+    t,
+  } = useApp();
+  const { horizontalPadding, contentMaxWidth, floatingNavClearance, isCompact } =
+    useResponsiveLayout();
   const [notifOpen, setNotifOpen] = useState(false);
 
   const spoilageWatch = scans.filter((s) => s.shelfLifeDays <= 7);
   const recentScans = scans.slice(0, 3);
   const firstName = user.fullName.split(' ').slice(0, 2).join(' ');
 
+  const quickActions = [
+    {
+      key: 'history',
+      label: t('qaHistory'),
+      icon: History,
+      iconBg: colors.primarySoft,
+      iconColor: colors.primary,
+      badge: undefined,
+      onPress: () => navigation.navigate('ProfileScreen', { initialTab: 'history' }),
+    },
+    {
+      key: 'storage',
+      label: t('qaStorage'),
+      icon: Package,
+      iconBg: colors.amberSoft,
+      iconColor: colors.amber,
+      badge: spoilageWatch.length > 0 ? spoilageWatch.length : undefined,
+      onPress: () => navigation.navigate('StorageHistory'),
+    },
+    {
+      key: 'prices',
+      label: t('qaPrices'),
+      icon: BarChart3,
+      iconBg: colors.sageSoft,
+      iconColor: colors.primary,
+      badge: undefined,
+      onPress: () => navigation.navigate('AnalyticsTab'),
+    },
+    {
+      key: 'settings',
+      label: t('qaSettings'),
+      icon: SlidersHorizontal,
+      iconBg: colors.canvas,
+      iconColor: colors.text,
+      badge: pendingSyncCount > 0 ? pendingSyncCount : undefined,
+      onPress: () => navigation.navigate('ProfileScreen', { initialTab: 'settings' }),
+    },
+  ];
+
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.shell}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingHorizontal: horizontalPadding,
+            paddingBottom: floatingNavClearance,
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.shell, { maxWidth: contentMaxWidth }]}>
           {/* Top Bar */}
           <View style={styles.topBar}>
             <View style={{ flex: 1 }}>
               <Text style={styles.greetingSub}>{t('greetingMorning')}</Text>
-              <Text style={styles.greetingName} numberOfLines={1}>
+              <Text style={[styles.greetingName, isCompact && { fontSize: 18 }]} numberOfLines={1}>
                 {firstName}
               </Text>
             </View>
@@ -84,11 +148,13 @@ export const HomeScreen: React.FC = () => {
           <OfflineBanner />
 
           {/* Hero Quick-Scan Card */}
-          <View style={styles.heroCard}>
+          <View style={[styles.heroCard, isCompact && { padding: 16 }]}>
             <View style={styles.heroBadge}>
               <Text style={styles.heroBadgeText}>{t('heroBadge')}</Text>
             </View>
-            <Text style={styles.heroTitle}>{t('heroTitle')}</Text>
+            <Text style={[styles.heroTitle, isCompact && { fontSize: 19, lineHeight: 25 }]}>
+              {t('heroTitle')}
+            </Text>
             <Text style={styles.heroSubtitle}>{t('heroSubtitle')}</Text>
 
             <TouchableOpacity
@@ -101,9 +167,42 @@ export const HomeScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
+          {/* Quick Actions Grid */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{t('quickActionsTitle')}</Text>
+          </View>
+          <View style={styles.quickGrid}>
+            {quickActions.map((qa) => {
+              const Icon = qa.icon;
+              return (
+                <TouchableOpacity
+                  key={qa.key}
+                  onPress={qa.onPress}
+                  style={styles.quickTile}
+                  activeOpacity={0.82}
+                >
+                  <View style={[styles.quickIconWrap, { backgroundColor: qa.iconBg }]}>
+                    <Icon size={20} color={qa.iconColor} />
+                    {qa.badge !== undefined && (
+                      <View style={styles.quickBadge}>
+                        <Text style={styles.quickBadgeText}>{qa.badge}</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text
+                    style={[styles.quickLabel, isCompact && { fontSize: 11 }]}
+                    numberOfLines={1}
+                  >
+                    {qa.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
           {/* Today's Indicative Market Snapshot */}
           <View style={styles.sectionHeader}>
-            <View>
+            <View style={{ flex: 1, paddingRight: 8 }}>
               <Text style={styles.sectionTitle}>{t('marketSnapshotTitle')}</Text>
               <Text style={styles.sectionMeta}>
                 {t('lastSynced')}: {lastSyncedLabel}
@@ -123,11 +222,11 @@ export const HomeScreen: React.FC = () => {
               <TouchableOpacity
                 key={item.id}
                 onPress={() => navigation.navigate('AnalyticsTab')}
-                style={styles.snapshotCard}
+                style={[styles.snapshotCard, isCompact && { width: 158 }]}
                 activeOpacity={0.85}
               >
                 <View style={styles.snapshotTop}>
-                  <Text style={styles.snapshotCrop}>
+                  <Text style={styles.snapshotCrop} numberOfLines={1}>
                     {language === 'tl' ? item.titleTl : item.titleEn}
                   </Text>
                   <View style={styles.trendPill}>
@@ -146,6 +245,9 @@ export const HomeScreen: React.FC = () => {
           {/* Storage & Spoilage Watch */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>{t('spoilageWatchTitle')}</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('StorageHistory')}>
+              <Text style={styles.linkText}>{t('viewAll')}</Text>
+            </TouchableOpacity>
           </View>
 
           {spoilageWatch.length === 0 ? (
@@ -159,7 +261,9 @@ export const HomeScreen: React.FC = () => {
                 return (
                   <TouchableOpacity
                     key={batch.id}
-                    onPress={() => navigation.navigate('ScanResult', { scan: batch, alreadySaved: true })}
+                    onPress={() =>
+                      navigation.navigate('ScanResult', { scan: batch, alreadySaved: true })
+                    }
                     style={[
                       styles.watchCard,
                       isUrgent ? styles.watchCardUrgent : styles.watchCardWarn,
@@ -172,7 +276,7 @@ export const HomeScreen: React.FC = () => {
                           size={18}
                           color={isUrgent ? colors.red : colors.amber}
                         />
-                        <Text style={styles.watchTitle}>
+                        <Text style={styles.watchTitle} numberOfLines={1}>
                           {batch.variant} · {batch.condition}
                         </Text>
                       </View>
@@ -204,7 +308,9 @@ export const HomeScreen: React.FC = () => {
           {/* Recent Scans Preview */}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>{t('recentScansTitle')}</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('ProfileTab')}>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('ProfileScreen', { initialTab: 'history' })}
+            >
               <Text style={styles.linkText}>{t('viewAll')}</Text>
             </TouchableOpacity>
           </View>
@@ -213,7 +319,9 @@ export const HomeScreen: React.FC = () => {
             {recentScans.map((scan) => (
               <TouchableOpacity
                 key={scan.id}
-                onPress={() => navigation.navigate('ScanResult', { scan, alreadySaved: true })}
+                onPress={() =>
+                  navigation.navigate('ScanResult', { scan, alreadySaved: true })
+                }
                 style={styles.recentCard}
                 activeOpacity={0.85}
               >
@@ -221,7 +329,7 @@ export const HomeScreen: React.FC = () => {
                   crop={scan.crop}
                   accent={scan.photoAccent}
                   uri={scan.photoUri}
-                  size={52}
+                  size={isCompact ? 46 : 52}
                 />
                 <View style={styles.recentBody}>
                   <View style={styles.recentTopRow}>
@@ -229,7 +337,8 @@ export const HomeScreen: React.FC = () => {
                     <GradeBadge grade={scan.grade} />
                   </View>
                   <Text style={styles.recentMeta}>
-                    {scan.condition} · ₱{scan.minPricePerKg.toFixed(2)}–{scan.maxPricePerKg.toFixed(2)}/kg
+                    {scan.condition} · ₱{scan.minPricePerKg.toFixed(2)}–
+                    {scan.maxPricePerKg.toFixed(2)}/kg
                   </Text>
                   <View style={styles.recentBottomRow}>
                     <Text style={styles.recentDate}>{scan.scannedAt}</Text>
@@ -253,7 +362,10 @@ export const HomeScreen: React.FC = () => {
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{t('notificationsTitle')}</Text>
-              <TouchableOpacity onPress={() => setNotifOpen(false)} style={styles.modalCloseBtn}>
+              <TouchableOpacity
+                onPress={() => setNotifOpen(false)}
+                style={styles.modalCloseBtn}
+              >
                 <X size={18} color={colors.text} />
               </TouchableOpacity>
             </View>
@@ -263,7 +375,12 @@ export const HomeScreen: React.FC = () => {
                 Grade A Dry Palay reached ₱24.50–₱26.00/kg as of Dec 19, 2026.
               </Text>
             </View>
-            <View style={[styles.notifItem, { backgroundColor: colors.redSoft, borderColor: '#E8B4AD' }]}>
+            <View
+              style={[
+                styles.notifItem,
+                { backgroundColor: colors.redSoft, borderColor: '#E8B4AD' },
+              ]}
+            >
               <Text style={[styles.notifItemTitle, { color: colors.redText }]}>
                 Spoilage Watch: {spoilageWatch.length} batch(es) need attention
               </Text>
@@ -283,8 +400,8 @@ export const HomeScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
-  scrollContent: { alignItems: 'center', padding: 16, paddingBottom: 110 },
-  shell: { width: '100%', maxWidth: 520 },
+  scrollContent: { alignItems: 'center', paddingTop: 12 },
+  shell: { width: '100%' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -297,7 +414,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: radius.pill,
     borderWidth: 1,
@@ -334,7 +451,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: 20,
     padding: 20,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   heroBadge: {
     alignSelf: 'flex-start',
@@ -363,12 +480,52 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   heroCtaText: { fontSize: 16, fontWeight: '800', color: colors.primary },
+  quickGrid: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  quickTile: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.card,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 7,
+  },
+  quickIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  quickBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.amber,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: colors.surface,
+  },
+  quickBadgeText: { fontSize: 10, fontWeight: '800', color: colors.white },
+  quickLabel: { fontSize: 12, fontWeight: '700', color: colors.text, textAlign: 'center' },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     marginBottom: 10,
-    marginTop: 6,
+    marginTop: 4,
   },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
   sectionMeta: { fontSize: 11, fontWeight: '600', color: colors.muted, marginTop: 2 },
@@ -386,9 +543,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 6,
     marginBottom: 8,
   },
-  snapshotCrop: { fontSize: 13, fontWeight: '800', color: colors.text },
+  snapshotCrop: { fontSize: 13, fontWeight: '800', color: colors.text, flex: 1 },
   trendPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -422,7 +580,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   watchIconTitle: { flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 },
-  watchTitle: { fontSize: 14, fontWeight: '800', color: colors.text },
+  watchTitle: { fontSize: 14, fontWeight: '800', color: colors.text, flex: 1 },
   watchVerdict: { fontSize: 13, color: colors.text, marginTop: 6, lineHeight: 18 },
   watchFooter: {
     flexDirection: 'row',
@@ -430,7 +588,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
   },
-  watchTimeRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  watchTimeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1 },
   watchTimeText: { fontSize: 12, fontWeight: '800' },
   emptyCard: {
     backgroundColor: colors.surface,
@@ -464,6 +622,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
     marginTop: 7,
   },
   recentDate: { fontSize: 11, color: colors.muted },

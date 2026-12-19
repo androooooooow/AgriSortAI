@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Sparkles, MapPin, TrendingUp } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
 import {
@@ -17,11 +17,13 @@ import {
 } from '../data/mockData';
 import { CropType, TimeframeKey } from '../types';
 import { colors, radius } from '../theme/colors';
+import { useResponsiveLayout } from '../utils/responsive';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { PriceTrendChart } from '../components/PriceTrendChart';
 
 export const AnalyticsScreen: React.FC = () => {
   const { language, lastSyncedLabel, t } = useApp();
+  const { horizontalPadding, contentMaxWidth, floatingNavClearance } = useResponsiveLayout();
   const [crop, setCrop] = useState<CropType>('Palay');
   const [timeframe, setTimeframe] = useState<TimeframeKey>('7D');
 
@@ -31,9 +33,15 @@ export const AnalyticsScreen: React.FC = () => {
   const insightText = language === 'tl' ? AI_MARKET_INSIGHT[crop].tl : AI_MARKET_INSIGHT[crop].en;
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.shell}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding, paddingBottom: floatingNavClearance },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.shell, { maxWidth: contentMaxWidth }]}>
           <Text style={styles.heading}>{t('analyticsTitle')}</Text>
           <Text style={styles.subtitle}>
             {t('analyticsSubtitle')} · {lastSyncedLabel}

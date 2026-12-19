@@ -1,8 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { ComponentRef, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,10 +9,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bot, Send, WifiOff, BookOpen, Tag } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
 import { OFFLINE_FAQS, QUICK_PROMPTS } from '../data/mockData';
 import { colors, radius } from '../theme/colors';
+import { useResponsiveLayout } from '../utils/responsive';
 
 export const ChatScreen: React.FC = () => {
   const {
@@ -25,9 +26,10 @@ export const ChatScreen: React.FC = () => {
     sendChatMessage,
     askOfflineFaq,
   } = useApp();
+  const { contentMaxWidth, floatingNavClearance } = useResponsiveLayout();
 
   const [input, setInput] = useState('');
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const handleSend = () => {
     if (!input.trim() || isOffline) return;
@@ -52,13 +54,21 @@ export const ChatScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={70}
       >
-        <View style={styles.shell}>
+        <View
+          style={[
+            styles.shell,
+            {
+              maxWidth: contentMaxWidth,
+              paddingBottom: floatingNavClearance - 4,
+            },
+          ]}
+        >
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.avatar}>
@@ -360,11 +370,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    marginHorizontal: 14,
+    marginTop: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 18,
   },
   input: {
     flex: 1,

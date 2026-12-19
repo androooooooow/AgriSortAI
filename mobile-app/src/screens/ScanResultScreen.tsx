@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -23,6 +23,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useApp } from '../context/AppContext';
 import { RootStackParamList } from '../types';
 import { colors, radius } from '../theme/colors';
+import { useResponsiveLayout } from '../utils/responsive';
 import { GradeBadge, GrainThumbnail, SyncBadge } from '../components/Badges';
 import { OfflineBanner } from '../components/OfflineBanner';
 
@@ -31,6 +32,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ScanResult'>;
 export const ScanResultScreen: React.FC<Props> = ({ route, navigation }) => {
   const { scan, alreadySaved = false } = route.params;
   const { saveScan, isOffline, injectHarvestContextToChat, language, t } = useApp();
+  const { horizontalPadding, contentMaxWidth } = useResponsiveLayout();
 
   const [saved, setSaved] = useState(alreadySaved);
   const [unit, setUnit] = useState<'kg' | 'sacks'>('sacks');
@@ -61,9 +63,15 @@ export const ScanResultScreen: React.FC<Props> = ({ route, navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.shell}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding, paddingBottom: 36 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.shell, { maxWidth: contentMaxWidth }]}>
           {/* Top Navigation Bar */}
           <View style={styles.topRow}>
             <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>

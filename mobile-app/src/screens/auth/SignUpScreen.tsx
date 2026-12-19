@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,11 +14,14 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useApp } from '../../context/AppContext';
 import { AuthStackParamList, PrimaryCropSelection } from '../../types';
 import { colors, radius } from '../../theme/colors';
+import { useResponsiveLayout } from '../../utils/responsive';
+import { FarmlandBackground } from '../../components/FarmlandBackground';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'SignUp'>;
 
 export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
   const { signUp, t } = useApp();
+  const { horizontalPadding, isCompact } = useResponsiveLayout();
   const [fullName, setFullName] = useState('Mang Roberto Dela Cruz');
   const [barangay, setBarangay] = useState('Brgy. Salay, Mangaldan, Pangasinan');
   const [primaryCrop, setPrimaryCrop] = useState<PrimaryCropSelection>('Both');
@@ -36,22 +38,31 @@ export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <FarmlandBackground scrimOpacity={0.28}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingHorizontal: horizontalPadding },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.shell}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-              <ArrowLeft size={20} color={colors.text} />
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backPill}>
+              <ArrowLeft size={18} color={colors.text} />
               <Text style={styles.backText}>{t('signIn')}</Text>
             </TouchableOpacity>
 
-            <Text style={styles.heading}>{t('createAccount')}</Text>
-            <Text style={styles.subtitle}>{t('signUpSubtitle')}</Text>
+            <View style={[styles.card, isCompact && styles.cardCompact]}>
+              <Text style={[styles.heading, isCompact && styles.headingCompact]}>
+                {t('createAccount')}
+              </Text>
+              <Text style={styles.subtitle}>{t('signUpSubtitle')}</Text>
 
-            <View style={styles.card}>
               <Text style={styles.label}>{t('fullName')}</Text>
               <View style={styles.inputWrap}>
                 <User size={18} color={colors.muted} />
@@ -124,7 +135,7 @@ export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.switchRow}>
+            <View style={styles.switchPill}>
               <Text style={styles.switchMuted}>{t('alreadyHaveAccount')}</Text>
               <TouchableOpacity onPress={() => navigation.navigate('Login')}>
                 <Text style={styles.switchLink}> {t('signIn')}</Text>
@@ -133,53 +144,69 @@ export const SignUpScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </FarmlandBackground>
   );
 };
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    paddingVertical: 18,
   },
   shell: {
     width: '100%',
     maxWidth: 440,
   },
-  backBtn: {
+  backPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
     marginBottom: 14,
-    paddingVertical: 4,
+    backgroundColor: 'rgba(253, 251, 247, 0.94)',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(226, 220, 203, 0.95)',
   },
   backText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
     color: colors.text,
   },
+  card: {
+    backgroundColor: 'rgba(253, 251, 247, 0.95)',
+    borderWidth: 1,
+    borderColor: 'rgba(226, 220, 203, 0.95)',
+    borderRadius: 24,
+    padding: 22,
+    shadowColor: '#1E261E',
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+  cardCompact: {
+    padding: 18,
+  },
   heading: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     color: colors.text,
   },
+  headingCompact: {
+    fontSize: 19,
+  },
   subtitle: {
-    fontSize: 14,
+    fontSize: 13.5,
     color: colors.muted,
     marginTop: 5,
-    marginBottom: 18,
-    lineHeight: 20,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.card,
-    padding: 20,
+    marginBottom: 16,
+    lineHeight: 19,
   },
   label: {
     fontSize: 13,
@@ -187,7 +214,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginBottom: 6,
   },
-  mt: { marginTop: 14 },
+  mt: { marginTop: 12 },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -232,7 +259,7 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   primaryBtn: {
-    marginTop: 20,
+    marginTop: 18,
     backgroundColor: colors.primary,
     borderRadius: 14,
     minHeight: 54,
@@ -244,18 +271,26 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.white,
   },
-  switchRow: {
+  switchPill: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 18,
-    marginBottom: 16,
+    alignSelf: 'center',
+    marginTop: 16,
+    marginBottom: 12,
+    backgroundColor: 'rgba(253, 251, 247, 0.92)',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(226, 220, 203, 0.9)',
   },
   switchMuted: {
-    fontSize: 14,
+    fontSize: 13.5,
     color: colors.muted,
+    fontWeight: '600',
   },
   switchLink: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '800',
     color: colors.primary,
   },

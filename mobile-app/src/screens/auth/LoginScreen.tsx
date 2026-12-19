@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,27 +14,45 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useApp } from '../../context/AppContext';
 import { AuthStackParamList } from '../../types';
 import { colors, radius } from '../../theme/colors';
+import { useResponsiveLayout } from '../../utils/responsive';
+import { FarmlandBackground } from '../../components/FarmlandBackground';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const { login, t, language, setLanguage } = useApp();
+  const { horizontalPadding, isCompact } = useResponsiveLayout();
   const [contact, setContact] = useState('0917-482-3319');
   const [password, setPassword] = useState('farmer123');
   const [rememberMe, setRememberMe] = useState(true);
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <FarmlandBackground scrimOpacity={0.28}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingHorizontal: horizontalPadding },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.shell}>
+            {/* Top Brand & Language Switch */}
             <View style={styles.topRow}>
-              <View style={styles.logoWrap}>
-                <Sprout size={26} color={colors.white} />
+              <View style={styles.brandBadge}>
+                <View style={styles.logoWrap}>
+                  <Sprout size={20} color={colors.white} />
+                </View>
+                <View>
+                  <Text style={styles.brandTitle}>AgriSort AI</Text>
+                  <Text style={styles.brandSub}>Mangaldan, Pangasinan</Text>
+                </View>
               </View>
+
               <TouchableOpacity
                 onPress={() => setLanguage(language === 'en' ? 'tl' : 'en')}
                 style={styles.langToggle}
@@ -46,10 +63,13 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.heading}>{t('welcomeBack')}</Text>
-            <Text style={styles.subtitle}>{t('loginSubtitle')}</Text>
+            {/* Elevated Frosted Soft Cream Login Card */}
+            <View style={[styles.card, isCompact && styles.cardCompact]}>
+              <Text style={[styles.heading, isCompact && styles.headingCompact]}>
+                {t('welcomeBack')}
+              </Text>
+              <Text style={styles.subtitle}>{t('loginSubtitle')}</Text>
 
-            <View style={styles.card}>
               <Text style={styles.label}>{t('phoneOrEmail')}</Text>
               <View style={styles.inputWrap}>
                 <Phone size={18} color={colors.muted} />
@@ -102,7 +122,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
               </View>
             </View>
 
-            <View style={styles.switchRow}>
+            <View style={styles.switchPill}>
               <Text style={styles.switchMuted}>{t('noAccount')}</Text>
               <TouchableOpacity onPress={() => navigation.navigate('SignUp')}>
                 <Text style={styles.switchLink}> {t('signUp')}</Text>
@@ -111,21 +131,17 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </FarmlandBackground>
   );
 };
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: colors.canvas,
-  },
   flex: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    paddingVertical: 20,
   },
   shell: {
     width: '100%',
@@ -135,47 +151,81 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 22,
+    marginBottom: 18,
+    gap: 10,
+  },
+  brandBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(253, 251, 247, 0.94)',
+    paddingVertical: 8,
+    paddingLeft: 8,
+    paddingRight: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(226, 220, 203, 0.95)',
   },
   logoWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  brandTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  brandSub: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.muted,
+  },
   langToggle: {
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(253, 251, 247, 0.94)',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(226, 220, 203, 0.95)',
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: radius.pill,
   },
   langToggleText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.primary,
   },
+  card: {
+    backgroundColor: 'rgba(253, 251, 247, 0.95)',
+    borderWidth: 1,
+    borderColor: 'rgba(226, 220, 203, 0.95)',
+    borderRadius: 24,
+    padding: 22,
+    shadowColor: '#1E261E',
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+  cardCompact: {
+    padding: 18,
+  },
   heading: {
-    fontSize: 26,
+    fontSize: 23,
     fontWeight: '800',
     color: colors.text,
   },
-  subtitle: {
-    fontSize: 14,
-    color: colors.muted,
-    marginTop: 6,
-    lineHeight: 20,
-    marginBottom: 20,
+  headingCompact: {
+    fontSize: 20,
   },
-  card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.card,
-    padding: 20,
+  subtitle: {
+    fontSize: 13.5,
+    color: colors.muted,
+    marginTop: 5,
+    lineHeight: 19,
+    marginBottom: 18,
   },
   label: {
     fontSize: 13,
@@ -225,7 +275,7 @@ const styles = StyleSheet.create({
     color: colors.white,
   },
   offlineNote: {
-    marginTop: 16,
+    marginTop: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -241,17 +291,25 @@ const styles = StyleSheet.create({
     color: colors.primary,
     lineHeight: 17,
   },
-  switchRow: {
+  switchPill: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 20,
+    alignSelf: 'center',
+    marginTop: 16,
+    backgroundColor: 'rgba(253, 251, 247, 0.92)',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(226, 220, 203, 0.9)',
   },
   switchMuted: {
-    fontSize: 14,
+    fontSize: 13.5,
     color: colors.muted,
+    fontWeight: '600',
   },
   switchLink: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '800',
     color: colors.primary,
   },

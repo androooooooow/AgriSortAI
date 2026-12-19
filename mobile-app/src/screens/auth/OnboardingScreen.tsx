@@ -1,9 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { ComponentRef, useRef, useState } from 'react';
 import {
-  Dimensions,
   NativeScrollEvent,
   NativeSyntheticEvent,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,14 +11,15 @@ import {
 import { ScanLine, Clock, TrendingUp, WifiOff, ArrowRight, Sprout } from 'lucide-react-native';
 import { useApp } from '../../context/AppContext';
 import { colors, radius } from '../../theme/colors';
-
-const { width: WINDOW_WIDTH } = Dimensions.get('window');
+import { useResponsiveLayout } from '../../utils/responsive';
+import { FarmlandBackground } from '../../components/FarmlandBackground';
 
 export const OnboardingScreen: React.FC = () => {
   const { completeOnboarding, t, language, setLanguage } = useApp();
-  const scrollRef = useRef<ScrollView>(null);
+  const { width, isCompact, isTablet, contentMaxWidth } = useResponsiveLayout();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [slideWidth, setSlideWidth] = useState(Math.min(WINDOW_WIDTH, 480));
+  const [slideWidth, setSlideWidth] = useState(Math.min(width, contentMaxWidth));
 
   const slides = [
     {
@@ -56,6 +55,7 @@ export const OnboardingScreen: React.FC = () => {
   ];
 
   const handleScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (slideWidth <= 0) return;
     const idx = Math.round(e.nativeEvent.contentOffset.x / slideWidth);
     if (idx >= 0 && idx < slides.length) {
       setActiveIndex(idx);
@@ -73,229 +73,263 @@ export const OnboardingScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View
-        style={styles.shell}
-        onLayout={(e) => {
-          const w = e.nativeEvent.layout.width;
-          if (w > 0) setSlideWidth(w);
-        }}
-      >
-        {/* Top Row: Brand + Language + Skip */}
-        <View style={styles.topBar}>
-          <View style={styles.brandRow}>
-            <View style={styles.logoBox}>
-              <Sprout size={18} color={colors.white} />
-            </View>
-            <Text style={styles.brandName}>AgriSort AI</Text>
-          </View>
-
-          <View style={styles.topActions}>
-            <TouchableOpacity
-              onPress={() => setLanguage(language === 'en' ? 'tl' : 'en')}
-              style={styles.langPill}
-            >
-              <Text style={styles.langText}>{language === 'en' ? 'EN / TL' : 'TL / EN'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={completeOnboarding} style={styles.skipBtn}>
-              <Text style={styles.skipText}>{t('skip')}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Swipeable Slides */}
-        <ScrollView
-          ref={scrollRef}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={handleScrollEnd}
-          scrollEventThrottle={16}
-          style={styles.slider}
+    <FarmlandBackground scrimOpacity={0.18}>
+      <View style={styles.outer}>
+        <View
+          style={[styles.shell, { maxWidth: isTablet ? 560 : 480 }]}
+          onLayout={(e) => {
+            const w = e.nativeEvent.layout.width;
+            if (w > 0 && Math.abs(w - slideWidth) > 1) {
+              setSlideWidth(w);
+            }
+          }}
         >
-          {slides.map((slide) => {
-            const Icon = slide.icon;
-            return (
-              <View key={slide.key} style={[styles.slide, { width: slideWidth }]}>
-                <View style={styles.illustrationCard}>
-                  <View style={[styles.iconCircle, { backgroundColor: slide.accentBg }]}>
-                    <Icon size={46} color={slide.iconColor} />
-                  </View>
-                  <View style={styles.highlightChip}>
-                    <WifiOff size={13} color={colors.primary} />
-                    <Text style={styles.highlightText}>{slide.highlight}</Text>
+          {/* Top Row: Brand + Language + Skip */}
+          <View style={styles.topBar}>
+            <View style={styles.brandPill}>
+              <View style={styles.logoBox}>
+                <Sprout size={17} color={colors.white} />
+              </View>
+              <Text style={styles.brandName}>AgriSort AI</Text>
+            </View>
+
+            <View style={styles.topActions}>
+              <TouchableOpacity
+                onPress={() => setLanguage(language === 'en' ? 'tl' : 'en')}
+                style={styles.glassPill}
+              >
+                <Text style={styles.langText}>{language === 'en' ? 'EN / TL' : 'TL / EN'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={completeOnboarding} style={styles.glassPill}>
+                <Text style={styles.skipText}>{t('skip')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Swipeable Slides positioned to showcase the farmland landscape */}
+          <ScrollView
+            ref={scrollRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={handleScrollEnd}
+            scrollEventThrottle={16}
+            style={styles.slider}
+            contentContainerStyle={styles.sliderContent}
+          >
+            {slides.map((slide) => {
+              const Icon = slide.icon;
+              return (
+                <View key={slide.key} style={[styles.slide, { width: slideWidth }]}>
+                  <View style={[styles.slideCard, isCompact && styles.slideCardCompact]}>
+                    <View style={styles.cardTopRow}>
+                      <View style={[styles.iconCircle, { backgroundColor: slide.accentBg }]}>
+                        <Icon size={isCompact ? 30 : 34} color={slide.iconColor} />
+                      </View>
+                      <View style={styles.highlightChip}>
+                        <WifiOff size={13} color={colors.primary} />
+                        <Text style={styles.highlightText} numberOfLines={1}>
+                          {slide.highlight}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <Text style={styles.badgeText}>{slide.badge}</Text>
+                    <Text style={[styles.title, isCompact && styles.titleCompact]}>
+                      {slide.title}
+                    </Text>
+                    <Text style={[styles.desc, isCompact && styles.descCompact]}>
+                      {slide.desc}
+                    </Text>
                   </View>
                 </View>
+              );
+            })}
+          </ScrollView>
 
-                <Text style={styles.badgeText}>{slide.badge}</Text>
-                <Text style={styles.title}>{slide.title}</Text>
-                <Text style={styles.desc}>{slide.desc}</Text>
-              </View>
-            );
-          })}
-        </ScrollView>
+          {/* Pagination & Primary CTA */}
+          <View style={styles.footer}>
+            <View style={styles.dotsRow}>
+              {slides.map((s, idx) => (
+                <TouchableOpacity
+                  key={s.key}
+                  onPress={() => {
+                    setActiveIndex(idx);
+                    scrollRef.current?.scrollTo({ x: idx * slideWidth, animated: true });
+                  }}
+                  style={[styles.dot, idx === activeIndex && styles.dotActive]}
+                />
+              ))}
+            </View>
 
-        {/* Pagination & Primary CTA */}
-        <View style={styles.footer}>
-          <View style={styles.dotsRow}>
-            {slides.map((s, idx) => (
-              <TouchableOpacity
-                key={s.key}
-                onPress={() => {
-                  setActiveIndex(idx);
-                  scrollRef.current?.scrollTo({ x: idx * slideWidth, animated: true });
-                }}
-                style={[styles.dot, idx === activeIndex && styles.dotActive]}
-              />
-            ))}
+            <TouchableOpacity onPress={handleNext} style={styles.nextBtn} activeOpacity={0.88}>
+              <Text style={styles.nextBtnText}>
+                {activeIndex === slides.length - 1 ? t('getStarted') : t('next')}
+              </Text>
+              <ArrowRight size={20} color={colors.white} />
+            </TouchableOpacity>
           </View>
-
-          <TouchableOpacity
-            onPress={handleNext}
-            style={styles.nextBtn}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.nextBtnText}>
-              {activeIndex === slides.length - 1 ? t('getStarted') : t('next')}
-            </Text>
-            <ArrowRight size={20} color={colors.white} />
-          </TouchableOpacity>
         </View>
       </View>
-    </SafeAreaView>
+    </FarmlandBackground>
   );
 };
 
 const styles = StyleSheet.create({
-  safe: {
+  outer: {
     flex: 1,
-    backgroundColor: colors.canvas,
     alignItems: 'center',
   },
   shell: {
     flex: 1,
     width: '100%',
-    maxWidth: 480,
-    backgroundColor: colors.canvas,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 10,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 8,
   },
-  brandRow: {
+  brandPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    backgroundColor: 'rgba(253, 251, 247, 0.92)',
+    paddingVertical: 6,
+    paddingLeft: 6,
+    paddingRight: 13,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(226, 220, 203, 0.9)',
   },
   logoBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   brandName: {
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: '800',
     color: colors.primary,
   },
   topActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
-  langPill: {
-    backgroundColor: colors.surface,
+  glassPill: {
+    backgroundColor: 'rgba(253, 251, 247, 0.92)',
     borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderColor: 'rgba(226, 220, 203, 0.9)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: radius.pill,
   },
   langText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.primary,
   },
-  skipBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
   skipText: {
-    fontSize: 14,
+    fontSize: 12.5,
     fontWeight: '700',
-    color: colors.muted,
+    color: colors.text,
   },
   slider: {
     flex: 1,
   },
-  slide: {
-    paddingHorizontal: 24,
-    justifyContent: 'center',
+  sliderContent: {
+    alignItems: 'flex-end',
   },
-  illustrationCard: {
-    backgroundColor: colors.surface,
+  slide: {
+    paddingHorizontal: 18,
+    paddingBottom: 14,
+    justifyContent: 'flex-end',
+    flex: 1,
+  },
+  slideCard: {
+    backgroundColor: 'rgba(253, 251, 247, 0.95)',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(226, 220, 203, 0.95)',
     borderRadius: 24,
-    paddingVertical: 38,
-    paddingHorizontal: 20,
+    padding: 22,
+    shadowColor: '#1E261E',
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+  slideCardCompact: {
+    padding: 18,
+  },
+  cardTopRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 28,
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 16,
   },
   iconCircle: {
-    width: 104,
-    height: 104,
-    borderRadius: 32,
+    width: 66,
+    height: 66,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 20,
   },
   highlightChip: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     backgroundColor: colors.canvas,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: radius.pill,
   },
   highlightText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
     color: colors.text,
   },
   badgeText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '800',
     color: colors.sage,
     letterSpacing: 1,
-    marginBottom: 8,
+    marginBottom: 6,
   },
   title: {
-    fontSize: 26,
+    fontSize: 23,
     fontWeight: '800',
     color: colors.text,
-    lineHeight: 32,
-    marginBottom: 12,
+    lineHeight: 29,
+    marginBottom: 8,
+  },
+  titleCompact: {
+    fontSize: 20,
+    lineHeight: 26,
   },
   desc: {
-    fontSize: 15,
+    fontSize: 14.5,
     color: colors.muted,
-    lineHeight: 23,
+    lineHeight: 21,
+  },
+  descCompact: {
+    fontSize: 13.5,
+    lineHeight: 20,
   },
   footer: {
-    paddingHorizontal: 24,
-    paddingBottom: 26,
-    paddingTop: 12,
-    gap: 18,
+    paddingHorizontal: 18,
+    paddingBottom: 18,
+    paddingTop: 6,
+    gap: 14,
   },
   dotsRow: {
     flexDirection: 'row',
@@ -306,11 +340,11 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: colors.border,
+    backgroundColor: 'rgba(253, 251, 247, 0.55)',
   },
   dotActive: {
-    width: 28,
-    backgroundColor: colors.primary,
+    width: 30,
+    backgroundColor: colors.surface,
   },
   nextBtn: {
     backgroundColor: colors.primary,
@@ -320,6 +354,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    shadowColor: '#1E261E',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
   nextBtnText: {
     fontSize: 16,

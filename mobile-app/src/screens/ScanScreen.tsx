@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import {
   Camera,
@@ -25,11 +25,15 @@ import { useApp } from '../context/AppContext';
 import { CropType, StorageCondition } from '../types';
 import { generateSimulatedScan } from '../data/mockData';
 import { colors, radius } from '../theme/colors';
+import { useResponsiveLayout } from '../utils/responsive';
 import { OfflineBanner } from '../components/OfflineBanner';
 
 export const ScanScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { isOffline, t } = useApp();
+  const { horizontalPadding, contentMaxWidth, floatingNavClearance, height, isCompact } =
+    useResponsiveLayout();
+  const viewfinderHeight = Math.max(200, Math.min(300, Math.round(height * 0.31)));
 
   const [crop, setCrop] = useState<CropType>('Palay');
   const [condition, setCondition] = useState<StorageCondition>('Sun-Dried');
@@ -111,11 +115,19 @@ export const ScanScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.shell}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding, paddingBottom: floatingNavClearance },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.shell, { maxWidth: contentMaxWidth }]}>
           <View style={styles.headerRow}>
-            <Text style={styles.headerTitle}>{t('scanHeaderTitle')}</Text>
+            <Text style={[styles.headerTitle, isCompact && { fontSize: 19 }]}>
+              {t('scanHeaderTitle')}
+            </Text>
             <View style={styles.headerActions}>
               <TouchableOpacity
                 onPress={() => setFlashOn((prev) => !prev)}
@@ -140,8 +152,8 @@ export const ScanScreen: React.FC = () => {
             style={[
               styles.viewfinder,
               {
-                backgroundColor:
-                  crop === 'Palay' ? '#323A2B' : '#3C3422',
+                height: viewfinderHeight,
+                backgroundColor: crop === 'Palay' ? '#323A2B' : '#3C3422',
               },
             ]}
           >

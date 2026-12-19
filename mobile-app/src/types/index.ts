@@ -81,6 +81,8 @@ export type AuthStackParamList = {
 };
 
 export type RootStackParamList = {
-  MainTabs: { screen?: 'HomeTab' | 'AnalyticsTab' | 'ScanTab' | 'ChatTab' | 'ProfileTab' } | undefined;
+  MainTabs: { screen?: 'HomeTab' | 'AnalyticsTab' | 'ScanTab' | 'ChatTab' } | undefined;
   ScanResult: { scan: ScanRecord; alreadySaved?: boolean };
+  ProfileScreen: { initialTab?: 'history' | 'settings' } | undefined;
+  StorageHistory: undefined;
 };
